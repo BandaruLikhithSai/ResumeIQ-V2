@@ -23,12 +23,8 @@ services:
       - key: JWT_SECRET_KEY
         generateValue: true
 
-      # Linked to the PostgreSQL instance below — this is the permanent fix.
-      # Render injects a real postgres:// URL here; SQLite is never used in prod.
       - key: DATABASE_URL
-        fromDatabase:
-          name: resumeiq-db
-          property: connectionString
+        sync: false
 
       - key: FRONTEND_URL
         value: https://resumeiq-web-z6k8.onrender.com
@@ -85,12 +81,3 @@ services:
     envVars:
       - key: VITE_API_URL
         value: https://resumeiq-api-8wv8.onrender.com
-
-# ── PostgreSQL Database ────────────────────────────────────────
-# This is the PERSISTENT database. Data survives container restarts.
-# Free plan: 1 GB storage, 90-day expiry (renew by re-deploying render.yaml).
-databases:
-  - name: resumeiq-db
-    databaseName: resumeiq
-    plan: free
-    region: singapore
