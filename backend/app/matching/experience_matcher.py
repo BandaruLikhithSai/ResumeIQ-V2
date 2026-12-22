@@ -61,7 +61,10 @@ def compute_experience_score(
     education_hierarchy = {"any": 0, "high school": 1, "associate's": 2,
                            "bachelor's": 3, "master's": 4, "phd": 5}
     candidate_edu_level = _highest_education(education_list)
-    required_level = education_hierarchy.get(edu_requirement.lower(), 0)
+    # Jobs stored by older versions use "bachelor"/"master" without the "'s".
+    edu_requirement = {"bachelor": "bachelor's", "master": "master's"}.get(
+        edu_requirement.lower(), edu_requirement.lower())
+    required_level = education_hierarchy.get(edu_requirement, 0)
     candidate_level = education_hierarchy.get(candidate_edu_level.lower(), 0)
     education_matched = candidate_level >= required_level
     edu_score = 1.0 if education_matched else max(0.4, candidate_level / max(required_level, 1))
@@ -134,7 +137,7 @@ def _highest_education(education_list: list[dict]) -> str:
 
 def _match_edu_abbreviation(degree: str, label: str) -> bool:
     abbrevs = {
-        "bachelor's": ["b.s", "b.e", "b.tech", "be", "btech", "bsc"],
+        "bachelor's": ["b.s", "b.e", "b.tech", "btech", "bsc"],
         "master's": ["m.s", "m.tech", "mtech", "mba", "msc", "m.e"],
         "phd": ["ph.d", "doctorate"],
     }

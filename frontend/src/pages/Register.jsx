@@ -14,7 +14,7 @@ export default function Register() {
     full_name: '',
     email: '',
     password: '',
-    role: params.get('role') || 'candidate',
+    role: params.get('role') === 'recruiter' ? 'recruiter' : 'candidate',
   })
   const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -37,7 +37,7 @@ export default function Register() {
 
   return (
     <div className="w-full max-w-md">
-      <div className="card p-8">
+      <div className="card p-6 sm:p-8">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-12 h-12
                           bg-primary-100 dark:bg-primary-900/40
@@ -121,13 +121,14 @@ export default function Register() {
               <button
                 type="button"
                 onClick={() => setShowPw(!showPw)}
+                aria-label={showPw ? 'Hide password' : 'Show password'}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"
               >
                 {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
           </div>
-          <button type="submit" disabled={loading} className="btn-primary w-full justify-center py-2.5">
+          <button type="submit" disabled={loading} className="btn-primary w-full">
             {loading ? <Loader2 size={16} className="animate-spin" /> : 'Create Account'}
           </button>
         </form>

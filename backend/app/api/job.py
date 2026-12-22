@@ -1,7 +1,7 @@
 """
 Job Description API.
-POST /api/job/create    — create from pasted text
-POST /api/job/upload    — create from file
+POST /api/job/create
+POST /api/job/upload
 GET  /api/job/:id
 GET  /api/job/list
 DELETE /api/job/:id
@@ -28,7 +28,6 @@ ALLOWED = {"pdf", "docx", "txt"}
 @job_bp.post("/create")
 @jwt_required()
 def create_job():
-    """Create a job description from pasted text."""
     user_id = int(get_jwt_identity())
     data = request.get_json()
 
@@ -47,7 +46,6 @@ def create_job():
 @job_bp.post("/upload")
 @jwt_required()
 def upload_job():
-    """Create a job description from an uploaded file."""
     user_id = int(get_jwt_identity())
 
     if "file" not in request.files:
@@ -62,6 +60,8 @@ def upload_job():
         return jsonify({"error": f"Unsupported file type. Allowed: {', '.join(ALLOWED)}"}), 400
 
     filename = secure_filename(file.filename)
+    if "." not in filename:
+        filename = f"job.{ext}"
     unique_name = f"{uuid.uuid4().hex}_{filename}"
     upload_dir = os.path.join(current_app.root_path, "..", current_app.config["UPLOAD_FOLDER"])
     os.makedirs(upload_dir, exist_ok=True)
@@ -92,7 +92,7 @@ def _process_job(user_id: int, raw_text: str, title: str | None):
         extraction_status="done",
     )
     db.session.add(job)
-    db.session.flush()   # get ID
+    db.session.flush()
 
     all_skills = extracted.get("required", []) + extracted.get("preferred", [])
     for skill_dict in all_skills:
@@ -131,6 +131,8 @@ def list_jobs():
 def delete_job(job_id):
     user_id = int(get_jwt_identity())
     job = Job.query.filter_by(id=job_id, user_id=user_id).first_or_404()
+    if job.analyses.count():
+        return jsonify({"error": "This job has analyses and cannot be deleted"}), 409
     db.session.delete(job)
     db.session.commit()
     return jsonify({"message": "Job deleted"})

@@ -1,23 +1,19 @@
+import { CheckCircle, MinusCircle, ArrowUpRight, XCircle } from 'lucide-react'
+
+// Single source of truth for how a requirement match is shown.
+export const MATCH_STATUS = {
+  fully_matched:     { label: 'Matched',      tone: 'green',  icon: CheckCircle,  bar: 'bg-green-500' },
+  partially_matched: { label: 'Partial',      tone: 'blue',   icon: MinusCircle,  bar: 'bg-blue-500' },
+  transferable:      { label: 'Transferable', tone: 'purple', icon: ArrowUpRight, bar: 'bg-purple-500' },
+  missing:           { label: 'Missing',      tone: 'red',    icon: XCircle,      bar: 'bg-red-400' },
+}
+
 export function scoreColor(score) {
   if (score >= 85) return 'green'
   if (score >= 70) return 'blue'
   if (score >= 50) return 'yellow'
   if (score >= 30) return 'orange'
   return 'red'
-}
-
-export function scoreLabel(score) {
-  if (score >= 85) return 'Excellent Match'
-  if (score >= 70) return 'Strong Match'
-  if (score >= 50) return 'Moderate Match'
-  if (score >= 30) return 'Weak Match'
-  return 'Poor Match'
-}
-
-export function priorityColor(priority) {
-  if (priority === 'high') return 'red'
-  if (priority === 'medium') return 'yellow'
-  return 'gray'
 }
 
 export function formatDate(iso) {
@@ -30,12 +26,6 @@ export function capitalize(str) {
   return str.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }
 
-export function statusConfig(status) {
-  const map = {
-    fully_matched:     { label: 'Matched',      color: 'green',  symbol: '✓' },
-    partially_matched: { label: 'Partial',       color: 'blue',   symbol: '◐' },
-    transferable:      { label: 'Transferable',  color: 'purple', symbol: '↗' },
-    missing:           { label: 'Missing',       color: 'red',    symbol: '✕' },
-  }
-  return map[status] || { label: status, color: 'gray', symbol: '?' }
+export function errorMessage(err, fallback = 'Something went wrong. Please try again.') {
+  return err?.response?.data?.error || fallback
 }

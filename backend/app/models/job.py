@@ -17,17 +17,15 @@ class Job(db.Model):
     raw_text = db.Column(db.Text, nullable=False)
     is_demo = db.Column(db.Boolean, default=False)
 
-    # Extracted requirements
     required_experience_years = db.Column(db.Float, default=0)
-    education_requirement = db.Column(db.String(100))   # bachelor | master | phd | any
-    responsibilities_json = db.Column(db.Text)          # [str]
-    preferred_qualifications_json = db.Column(db.Text)  # [str]
+    education_requirement = db.Column(db.String(100))
+    responsibilities_json = db.Column(db.Text)
+    preferred_qualifications_json = db.Column(db.Text)
 
     extraction_status = db.Column(db.String(20), default="pending")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-    # Relationships
     skills = db.relationship("JobSkill", backref="job", lazy="dynamic",
                              cascade="all, delete-orphan")
     analyses = db.relationship("Analysis", backref="job", lazy="dynamic")
@@ -62,8 +60,8 @@ class JobSkill(db.Model):
     raw_skill = db.Column(db.String(100), nullable=False)
     normalized_skill = db.Column(db.String(100), nullable=False)
     category = db.Column(db.String(50))
-    priority = db.Column(db.String(20), default="required")  # required | preferred
-    importance_weight = db.Column(db.Float, default=1.0)     # 0..2, higher = more important
+    priority = db.Column(db.String(20), default="required")
+    importance_weight = db.Column(db.Float, default=1.0)
 
     def to_dict(self):
         return {

@@ -23,8 +23,6 @@ def create_app(config=None):
     db.init_app(app)
     migrate.init_app(app, db)
     jwt.init_app(app)
-    # FRONTEND_URL may be a comma-separated list for multi-origin support,
-    # e.g. "http://localhost:5173,https://resumeiq.onrender.com"
     allowed_origins = [o.strip() for o in app.config["FRONTEND_URL"].split(",") if o.strip()]
     CORS(app,
          resources={r"/api/*": {"origins": allowed_origins}},

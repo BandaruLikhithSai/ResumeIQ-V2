@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Settings, User, Lock, LogOut, Sun, Moon } from 'lucide-react'
+import { User, Lock, LogOut, Sun, Moon } from 'lucide-react'
 import useAuthStore from '../store/authStore'
 import toast from 'react-hot-toast'
 import { useNavigate } from 'react-router-dom'
 import { useTheme } from '../context/ThemeContext'
+import { PageHeader } from '../components/ui/common'
 
 export default function SettingsPage() {
   const { user, logout } = useAuthStore()
@@ -17,10 +18,8 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <h1 className="page-title flex items-center gap-2">
-        <Settings size={22} className="text-[var(--accent)]" /> Settings
-      </h1>
+    <div className="max-w-2xl mx-auto space-y-6">
+      <PageHeader title="Settings" />
 
       {/* Appearance */}
       <div className="card p-6">
@@ -56,15 +55,15 @@ export default function SettingsPage() {
         <div className="grid gap-4">
           <div>
             <label className="label">Full Name</label>
-            <input className="input bg-[var(--surface-secondary)] cursor-not-allowed" value={user?.full_name || ''} readOnly />
+            <input className="input" value={user?.full_name || ''} readOnly />
           </div>
           <div>
             <label className="label">Email</label>
-            <input className="input bg-[var(--surface-secondary)] cursor-not-allowed" value={user?.email || ''} readOnly />
+            <input className="input" value={user?.email || ''} readOnly />
           </div>
           <div>
             <label className="label">Role</label>
-            <input className="input bg-[var(--surface-secondary)] capitalize cursor-not-allowed" value={user?.role || ''} readOnly />
+            <input className="input capitalize" value={user?.role || ''} readOnly />
           </div>
         </div>
         <p className="text-xs text-[var(--text-muted)]">Profile editing will be available in a future update.</p>
@@ -76,7 +75,7 @@ export default function SettingsPage() {
         <p className="text-sm text-[var(--text-secondary)]">
           The hybrid score is computed as a weighted sum of four components. Default weights:
         </p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid sm:grid-cols-2 gap-3">
           {[
             { label: 'TF-IDF Similarity',   val: '25%', desc: 'Token-level keyword overlap' },
             { label: 'Semantic Match',       val: '30%', desc: 'Meaning-level text similarity' },
@@ -117,9 +116,8 @@ export default function SettingsPage() {
         </p>
         <button
           onClick={handleLogout}
-          className="px-4 py-2 bg-red-600 dark:bg-red-700 text-white rounded-lg text-sm font-medium
-                     hover:bg-red-700 dark:hover:bg-red-600 transition-colors
-                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+          type="button"
+          className="btn-danger !border-red-300 dark:!border-red-800"
         >
           Sign Out
         </button>

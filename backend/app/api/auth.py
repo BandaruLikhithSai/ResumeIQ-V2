@@ -70,8 +70,7 @@ def me():
 
 @auth_bp.post("/demo-login")
 def demo_login():
-    """Login with a demo account (no password required)."""
-    role = request.get_json(silent=True, force=True).get("role", "candidate")
+    role = (request.get_json(silent=True, force=True) or {}).get("role", "candidate")
     if role not in ("candidate", "recruiter"):
         role = "candidate"
 

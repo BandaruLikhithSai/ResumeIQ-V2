@@ -3,6 +3,7 @@ Resume Parser — extracts structured sections from raw resume text.
 Handles varied resume layouts using heuristic section detection.
 """
 import re
+import datetime
 import logging
 from .extractor import clean_text
 
@@ -114,10 +115,10 @@ def _split_sections(text: str) -> dict[str, str]:
 # ── Education ─────────────────────────────────────────────────────────────────
 
 DEGREE_PATTERNS = [
-    (re.compile(r"(?i)\bph\.?d\.?\b"), "PhD"),
-    (re.compile(r"(?i)\bmaster[s']?\s+(?:of\s+)?(?:science|arts|engineering|technology|business)\b|m\.?s\.?\b|m\.?tech\.?\b|mba\b"), "Master's"),
-    (re.compile(r"(?i)\bbachelor[s']?\s+(?:of\s+)?(?:science|arts|engineering|technology)\b|b\.?s\.?\b|b\.?e\.?\b|b\.?tech\.?\b"), "Bachelor's"),
-    (re.compile(r"(?i)\bassociate[s']?\s+degree\b"), "Associate's"),
+    (re.compile(r"(?i)\bph\.?d\b|\bdoctorate\b"), "PhD"),
+    (re.compile(r"(?i:\bmaster(?:'s|s)?\s+(?:of|in|degree)\b|\bm\.\s?(?:s|sc|e|tech)\b|\bm\.?tech\b|\bmba\b|\bmca\b)|\b(?:MS|MSc|ME)\b"), "Master's"),
+    (re.compile(r"(?i:\bbachelor(?:'s|s)?\s+(?:of|in|degree)\b|\bb\.\s?(?:s|sc|e|tech)\b|\bb\.?tech\b|\bbca\b)|\b(?:BS|BSc|BE)\b"), "Bachelor's"),
+    (re.compile(r"(?i)\bassociate(?:'s|s)?\s+degree\b"), "Associate's"),
     (re.compile(r"(?i)\b(?:high\s+school|secondary|diploma)\b"), "High School"),
 ]
 
@@ -215,21 +216,28 @@ def _extract_experience(text: str) -> list[dict]:
 
 
 def _duration_to_months(start: str, end: str) -> int:
-    """Rough month count from date strings."""
-    try:
-        import re
-        year_start = int(re.search(r"\d{4}", start).group()) if start else None
-        if not year_start:
-            return 0
-        if re.search(r"(?i)present|current|now", end):
-            import datetime
-            year_end = datetime.datetime.now().year
-        else:
-            m = re.search(r"\d{4}", end) if end else None
-            year_end = int(m.group()) if m else year_start + 1
-        return max(0, (year_end - year_start) * 12)
-    except Exception:
+    """Months between two dates like "Jun 2021", "2021" or "Present"."""
+    first = _parse_month(start)
+    if first is None:
         return 0
+    if re.search(r"(?i)present|current|now", end):
+        today = datetime.date.today()
+        last = today.year * 12 + today.month - 1
+    else:
+        last = _parse_month(end)
+        if last is None:
+            return 0
+    return max(0, last - first)
+
+
+def _parse_month(value: str) -> int | None:
+    """Month index (year * 12 + month); a bare year means January."""
+    year = re.search(r"\d{4}", value or "")
+    if not year:
+        return None
+    names = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+    prefix = value.strip()[:3].lower()
+    return int(year.group()) * 12 + (names.index(prefix) if prefix in names else 0)
 
 
 def _sum_experience_months(experience: list[dict]) -> int:

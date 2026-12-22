@@ -25,7 +25,8 @@ client.interceptors.request.use((config) => {
 client.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    // Without a token a 401 is just a wrong password: let the form show it.
+    if (error.response?.status === 401 && useAuthStore.getState().token) {
       useAuthStore.getState().logout()
       window.location.href = '/login'
     }

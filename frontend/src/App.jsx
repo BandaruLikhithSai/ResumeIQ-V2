@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import useAuthStore from './store/authStore'
 
@@ -16,10 +17,8 @@ import UploadPage from './pages/candidate/Upload'
 import ProcessingPage from './pages/candidate/Processing'
 
 // Analysis results
-import AnalysisResults from './pages/analysis/Results'
 import SkillGapPage from './pages/analysis/SkillGap'
 import WhatIfPage from './pages/analysis/WhatIf'
-import GraphExplorer from './pages/analysis/GraphExplorer'
 
 // Recruiter
 import RecruiterDashboard from './pages/recruiter/Dashboard'
@@ -31,6 +30,10 @@ import ComparisonPage from './pages/recruiter/Comparison'
 // Shared
 import HistoryPage from './pages/History'
 import SettingsPage from './pages/Settings'
+
+// Loaded on demand: these pull in the charting library and the graph canvas.
+const AnalysisResults = lazy(() => import('./pages/analysis/Results'))
+const GraphExplorer = lazy(() => import('./pages/analysis/GraphExplorer'))
 
 function RequireAuth({ children, role }) {
   const { isAuthenticated, user } = useAuthStore()

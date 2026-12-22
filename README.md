@@ -13,10 +13,8 @@ A full-stack AI-powered academic project that goes beyond keyword matching to pr
 ```bash
 cd backend
 
-# Install dependencies
-pip install flask flask-cors flask-sqlalchemy flask-migrate flask-jwt-extended \
-  PyPDF2 pdfminer.six python-docx nltk scikit-learn numpy scipy \
-  python-dotenv Levenshtein rapidfuzz networkx bcrypt werkzeug
+# Install dependencies (Python 3.11 or 3.12; the pinned SciPy does not build on 3.13)
+pip install -r requirements.txt
 
 # Copy and configure environment
 cp .env.example .env
@@ -85,7 +83,7 @@ resumeiq/
 └── frontend/
     └── src/
         ├── api/            # Axios client + typed API wrappers
-        ├── components/     # Reusable UI (ScoreRing, SkillBadge, Navbar, Sidebar)
+        ├── components/     # Layout, shared UI (common.jsx, ScoreRing), FileDrop, AnalysisList
         ├── pages/
         │   ├── Landing.jsx
         │   ├── Login.jsx / Register.jsx
@@ -93,7 +91,7 @@ resumeiq/
         │   ├── analysis/   # Results, SkillGap, WhatIf, GraphExplorer
         │   └── recruiter/  # Dashboard, Upload, CandidatesList, Detail, Comparison
         ├── store/          # Zustand auth store (persisted)
-        └── utils/          # Score helpers, date formatting
+        └── utils/          # Score helpers, match statuses, useFetch, useScreenings
 ```
 
 ---

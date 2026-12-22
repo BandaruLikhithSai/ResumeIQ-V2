@@ -3,10 +3,9 @@ Hybrid Matching Engine — orchestrates all scoring components.
 
 Score = α × TF-IDF  +  β × Semantic  +  γ × KG  +  δ × Experience
 """
-import json
 import logging
-from flask import current_app
 
+from ..config import Config
 from .tfidf_matcher import compute_tfidf_score
 from .semantic_matcher import compute_semantic_score
 from .kg_matcher import match_skills, compute_simulation_score
@@ -22,16 +21,11 @@ class MatchingEngine:
         weights: override config weights, e.g.
                  {"tfidf": 0.25, "semantic": 0.30, "kg": 0.25, "experience": 0.20}
         """
-        if weights:
-            self.w_tfidf = weights.get("tfidf", 0.25)
-            self.w_semantic = weights.get("semantic", 0.30)
-            self.w_kg = weights.get("kg", 0.25)
-            self.w_experience = weights.get("experience", 0.20)
-        else:
-            self.w_tfidf = 0.25
-            self.w_semantic = 0.30
-            self.w_kg = 0.25
-            self.w_experience = 0.20
+        weights = weights or {}
+        self.w_tfidf = weights.get("tfidf", Config.WEIGHT_TFIDF)
+        self.w_semantic = weights.get("semantic", Config.WEIGHT_SEMANTIC)
+        self.w_kg = weights.get("kg", Config.WEIGHT_KG)
+        self.w_experience = weights.get("experience", Config.WEIGHT_EXPERIENCE)
 
     def run(
         self,
@@ -73,7 +67,7 @@ class MatchingEngine:
         overall_score = round(overall_raw * 100, 1)
 
         # ── Match label ─────────────────────────────────────────────────
-        label_info = _default_label(overall_score)
+        label_info = Config.get_match_label(overall_score)
 
         return {
             "overall_score": overall_score,
@@ -154,16 +148,3 @@ class MatchingEngine:
             "added_skills": added_skills,
             "changes": changes,
         }
-
-
-def _default_label(score: float) -> dict:
-    if score >= 85:
-        return {"label": "Excellent Match", "color": "green"}
-    elif score >= 70:
-        return {"label": "Strong Match", "color": "blue"}
-    elif score >= 50:
-        return {"label": "Moderate Match", "color": "yellow"}
-    elif score >= 30:
-        return {"label": "Weak Match", "color": "orange"}
-    else:
-        return {"label": "Poor Match", "color": "red"}

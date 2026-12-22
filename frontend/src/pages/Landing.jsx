@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom'
-import { Sun, Moon } from 'lucide-react'
 import {
   Brain, CheckCircle, ArrowRight, Zap, GitBranch,
   Target, TrendingUp, BarChart3, Lightbulb, Users,
   FileText, Search, Award
 } from 'lucide-react'
-import { useTheme } from '../context/ThemeContext'
+import { Brand, ThemeToggle } from '../components/ui/common'
 
 const FEATURES = [
   { icon: Brain,      title: 'Explainable Matching',   desc: 'See exactly why you score what you score — no black-box percentages.' },
@@ -26,35 +25,17 @@ const STEPS = [
 ]
 
 export default function Landing() {
-  const { isDark, toggleTheme } = useTheme()
-
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)] transition-colors">
       {/* Nav */}
-      <nav className="border-b border-[var(--border)] px-6 py-4 flex items-center justify-between bg-[var(--card)] transition-colors">
-        <div className="flex items-center gap-2 font-bold text-primary-600 dark:text-primary-400 text-xl">
-          <Brain size={24} />
-          ResumeIQ
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={toggleTheme}
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="w-9 h-9 flex items-center justify-center rounded-lg
-                       text-[var(--text-secondary)] hover:text-[var(--text-primary)]
-                       hover:bg-[var(--surface-secondary)]
-                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]
-                       transition-colors"
-          >
-            {isDark ? <Sun size={17} /> : <Moon size={17} />}
-          </button>
-          <Link to="/login" className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] px-3 py-2 transition-colors">
-            Sign In
-          </Link>
-          <Link to="/register" className="btn-primary">
-            Get Started
-          </Link>
+      <nav className="border-b border-[var(--border)] bg-[var(--card)]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <Brand />
+          <div className="flex items-center gap-1 sm:gap-2">
+            <ThemeToggle />
+            <Link to="/login" className="btn-ghost px-2 sm:px-4">Sign In</Link>
+            <Link to="/register" className="btn-primary max-sm:hidden">Get Started</Link>
+          </div>
         </div>
       </nav>
 
@@ -63,19 +44,19 @@ export default function Landing() {
         <div className="inline-flex items-center gap-2 bg-[var(--accent-subtle)] text-[var(--accent)] text-xs font-semibold px-3 py-1.5 rounded-full mb-6 border border-[var(--border)]">
           <Zap size={12} /> Explainable AI-Powered Resume Matching
         </div>
-        <h1 className="text-5xl font-extrabold text-[var(--text-primary)] leading-tight mb-6">
-          Understand how your resume<br />
+        <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-6">
+          Understand how your resume<br className="hidden sm:block" />{' '}
           <span className="text-primary-600 dark:text-primary-400">matches the job.</span>
         </h1>
-        <p className="text-xl text-[var(--text-secondary)] max-w-2xl mx-auto mb-10">
+        <p className="text-base sm:text-xl text-[var(--text-secondary)] max-w-2xl mx-auto mb-10">
           Not just a score. A clear, evidence-backed explanation of why you match,
           where you fall short, and exactly what to learn next.
         </p>
         <div className="flex items-center justify-center gap-4 flex-wrap">
-          <Link to="/register" className="btn-primary text-base px-6 py-3">
+          <Link to="/register" className="btn-primary btn-lg">
             Analyze My Resume <ArrowRight size={18} />
           </Link>
-          <Link to="/login?demo=recruiter" className="btn-secondary text-base px-6 py-3">
+          <Link to="/login?demo=recruiter" className="btn-secondary btn-lg">
             Recruiter Dashboard
           </Link>
         </div>
@@ -140,7 +121,7 @@ export default function Landing() {
       </section>
 
       {/* Score example callout */}
-      <section className="bg-primary-600 dark:bg-primary-800 py-16 px-6 transition-colors">
+      <section className="bg-primary-800 py-16 px-6 transition-colors">
         <div className="max-w-4xl mx-auto">
           <div className="grid md:grid-cols-2 gap-10 items-center">
             <div className="text-white">
@@ -150,7 +131,7 @@ export default function Landing() {
                 knowledge-graph coverage, and experience relevance — all transparent and inspectable.
               </p>
             </div>
-            <div className="bg-white/10 backdrop-blur rounded-2xl p-6 space-y-3 border border-white/20">
+            <div className="bg-white/10 rounded-2xl p-6 space-y-3 border border-white/20">
               {[
                 { label: 'Skill Match',      val: 88, color: 'bg-green-400' },
                 { label: 'Semantic Match',   val: 81, color: 'bg-blue-400' },
@@ -166,6 +147,7 @@ export default function Landing() {
                   </div>
                 </div>
               ))}
+              <p className="text-xs text-white/60">Illustrative example</p>
               <div className="pt-2 border-t border-white/20 flex justify-between text-white font-bold">
                 <span>Overall Match</span><span>82%</span>
               </div>
@@ -179,10 +161,10 @@ export default function Landing() {
         <h2 className="text-3xl font-bold text-[var(--text-primary)] mb-4">Ready to understand your match?</h2>
         <p className="text-[var(--text-secondary)] mb-8">Upload your resume and a job description to get started in seconds.</p>
         <div className="flex justify-center gap-4 flex-wrap">
-          <Link to="/register?role=candidate" className="btn-primary text-base px-8 py-3">
+          <Link to="/register?role=candidate" className="btn-primary btn-lg">
             I'm a Candidate <ArrowRight size={18} />
           </Link>
-          <Link to="/register?role=recruiter" className="btn-secondary text-base px-8 py-3">
+          <Link to="/register?role=recruiter" className="btn-secondary btn-lg">
             I'm a Recruiter <Award size={18} />
           </Link>
         </div>

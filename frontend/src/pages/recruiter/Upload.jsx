@@ -1,12 +1,11 @@
-import { useState, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useDropzone } from 'react-dropzone'
-import {
-  Upload, FileText, X, ChevronRight, Loader2,
-  CheckCircle, AlertCircle, Info
-} from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { FileText, ChevronRight, Loader2, CheckCircle, AlertCircle, Info } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { resumeApi, jobApi, analysisApi, recruiterApi } from '../../api'
+import FileDrop, { FileRow } from '../../components/FileDrop'
+import { PageHeader, Stepper } from '../../components/ui/common'
+import { errorMessage } from '../../utils/helpers'
 
 export default function RecruiterUpload() {
   const navigate = useNavigate()
@@ -23,21 +22,12 @@ export default function RecruiterUpload() {
   const [processing, setProcessing] = useState(false)
   const [screeningId, setScreeningId] = useState(null)
 
-  const onDrop = useCallback((accepted) => {
+  const addFiles = (accepted) => {
     setFiles(prev => [
       ...prev,
       ...accepted.map(f => ({ file: f, status: 'pending', resumeId: null, analysisId: null, error: null })),
     ])
-  }, [])
-
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    accept: {
-      'application/pdf': [],
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': [],
-      'text/plain': [],
-    },
-  })
+  }
 
   const submitJob = async () => {
     if (!jobText.trim()) { toast.error('Enter a job description'); return }
@@ -48,7 +38,7 @@ export default function RecruiterUpload() {
       toast.success('Job description processed')
       setStep(1)
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed')
+      toast.error(errorMessage(err, 'Failed to process job description'))
     } finally {
       setJobLoading(false)
     }
@@ -66,7 +56,7 @@ export default function RecruiterUpload() {
       screening = data.screening
       setScreeningId(screening.id)
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to create screening')
+      toast.error(errorMessage(err, 'Failed to create screening'))
       setProcessing(false)
       return
     }
@@ -100,7 +90,7 @@ export default function RecruiterUpload() {
         setFiles(prev => prev.map((f, idx) => idx === i ? { ...f, status: 'done', resumeId, analysisId: analysis.id } : f))
       } catch (err) {
         setFiles(prev => prev.map((f, idx) => idx === i
-          ? { ...f, status: 'error', error: err.response?.data?.error || 'Failed' }
+          ? { ...f, status: 'error', error: errorMessage(err, 'Failed') }
           : f
         ))
       }
@@ -120,30 +110,8 @@ export default function RecruiterUpload() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <h1 className="page-title">Upload Resumes</h1>
-
-      {/* Steps */}
-      <div className="flex items-center gap-2">
-        {['Job Description', 'Upload Resumes', 'Process & Rank'].map((s, i) => (
-          <div key={s} className="flex items-center flex-1">
-            <div className={`flex items-center gap-2 ${i <= step ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'}`}>
-              <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold border-2 ${
-                i < step
-                  ? 'bg-[var(--accent)] border-[var(--accent)] text-white'
-                  : i === step
-                    ? 'border-[var(--accent)] text-[var(--accent)]'
-                    : 'border-[var(--border)] text-[var(--text-muted)]'
-              }`}>
-                {i < step ? '✓' : i + 1}
-              </div>
-              <span className="text-xs font-medium hidden md:block">{s}</span>
-            </div>
-            {i < 2 && (
-              <div className={`flex-1 h-px mx-2 ${i < step ? 'bg-[var(--accent)]' : 'bg-[var(--border)]'}`} />
-            )}
-          </div>
-        ))}
-      </div>
+      <PageHeader title="Upload Resumes" subtitle="Rank several candidates against one job description" />
+      <Stepper steps={['Job Description', 'Upload Resumes', 'Process & Rank']} current={step} />
 
       {/* Step 0: Job description */}
       {step === 0 && (
@@ -168,7 +136,7 @@ export default function RecruiterUpload() {
               onChange={e => setJobText(e.target.value)}
             />
           </div>
-          <button onClick={submitJob} disabled={jobLoading} className="btn-primary w-full justify-center py-2.5">
+          <button onClick={submitJob} disabled={jobLoading} className="btn-primary w-full">
             {jobLoading
               ? <Loader2 size={16} className="animate-spin" />
               : <>Continue <ChevronRight size={16} /></>}
@@ -179,16 +147,14 @@ export default function RecruiterUpload() {
       {/* Step 1: Resumes */}
       {step === 1 && (
         <div className="card p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="section-title">Upload Candidate Resumes</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="section-title">Upload candidate resumes</h2>
             <span className="text-xs text-[var(--text-muted)]">{files.length} file(s) added</span>
           </div>
 
-          {/* Job info banner */}
-          <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800
-                          text-blue-700 dark:text-blue-400 rounded-lg text-sm flex items-start gap-2">
+          <div className="tone-blue border rounded-lg p-3 text-sm flex items-start gap-2">
             <Info size={14} className="mt-0.5 shrink-0" />
-            Job: <strong>{jobData?.title}</strong> · {jobData?.skills?.length || 0} requirements extracted
+            <span className="min-w-0 break-words">Job: <strong>{jobData?.title}</strong> · {jobData?.skills?.length || 0} requirements extracted</span>
           </div>
 
           <div>
@@ -201,47 +167,22 @@ export default function RecruiterUpload() {
             />
           </div>
 
-          {/* Dropzone */}
-          <div
-            {...getRootProps()}
-            className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${
-              isDragActive
-                ? 'border-[var(--accent)] bg-[var(--accent-subtle)]'
-                : 'border-[var(--border)] hover:border-[var(--accent)] hover:bg-[var(--surface-secondary)]'
-            }`}
-          >
-            <input {...getInputProps()} />
-            <Upload size={32} className="mx-auto text-[var(--text-muted)] mb-2" />
-            <p className="font-medium text-[var(--text-primary)] text-sm">
-              Drop resumes here or click to browse
-            </p>
-            <p className="text-xs text-[var(--text-muted)] mt-1">PDF, DOCX, TXT · Multiple files supported</p>
-          </div>
+          <FileDrop multiple title="Drop resumes here" onFiles={addFiles} />
 
           {files.length > 0 && (
-            <div className="space-y-2 max-h-48 overflow-y-auto">
+            <div className="space-y-2 max-h-56 overflow-y-auto">
               {files.map((f, i) => (
-                <div key={i} className="flex items-center gap-3 p-2.5 bg-[var(--surface-secondary)] rounded-lg border border-[var(--border)]">
-                  <FileText size={16} className="text-[var(--accent)] shrink-0" />
-                  <span className="text-sm flex-1 truncate text-[var(--text-primary)]">{f.file.name}</span>
-                  <span className="text-xs text-[var(--text-muted)]">{(f.file.size / 1024).toFixed(0)} KB</span>
-                  <button
-                    onClick={() => setFiles(prev => prev.filter((_, idx) => idx !== i))}
-                    className="text-[var(--text-muted)] hover:text-red-500 dark:hover:text-red-400 transition-colors"
-                  >
-                    <X size={15} />
-                  </button>
-                </div>
+                <FileRow key={i} file={f.file} onRemove={() => setFiles(prev => prev.filter((_, idx) => idx !== i))} />
               ))}
             </div>
           )}
 
           <div className="flex gap-3">
-            <button onClick={() => setStep(0)} className="btn-secondary flex-1 justify-center">Back</button>
+            <button onClick={() => setStep(0)} className="btn-secondary flex-1">Back</button>
             <button
               onClick={processAll}
               disabled={files.length === 0 || processing}
-              className="btn-primary flex-1 justify-center py-2.5"
+              className="btn-primary flex-1"
             >
               Process {files.length} Resume{files.length !== 1 ? 's' : ''} <ChevronRight size={16} />
             </button>
@@ -258,7 +199,7 @@ export default function RecruiterUpload() {
             {files.map((f, i) => (
               <div key={i} className="flex items-center gap-3 p-3 rounded-lg border border-[var(--border)] bg-[var(--surface-secondary)]">
                 {STATUS_ICON[f.status]}
-                <span className="text-sm flex-1 truncate text-[var(--text-primary)]">{f.file.name}</span>
+                <span className="text-sm flex-1 min-w-0 truncate">{f.file.name}</span>
                 <span className={`text-xs font-medium ${
                   f.status === 'done'  ? 'text-green-600 dark:text-green-400'
                   : f.status === 'error' ? 'text-red-600 dark:text-red-400'
@@ -267,12 +208,12 @@ export default function RecruiterUpload() {
                   {f.status === 'error' ? f.error : f.status}
                 </span>
                 {f.analysisId && (
-                  <a
-                    href={`/analysis/${f.analysisId}`}
+                  <Link
+                    to={`/analysis/${f.analysisId}`}
                     className="text-[var(--accent)] text-xs underline hover:no-underline"
                   >
                     View
-                  </a>
+                  </Link>
                 )}
               </div>
             ))}
@@ -286,15 +227,10 @@ export default function RecruiterUpload() {
                   {results.map((r, i) => (
                     <div key={r.analysisId} className="flex items-center gap-3 p-3 bg-[var(--surface-secondary)] rounded-lg border border-[var(--border)]">
                       <span className="w-6 text-sm font-bold text-[var(--text-muted)]">#{i + 1}</span>
-                      <span className="flex-1 font-medium text-[var(--text-primary)] text-sm">{r.name}</span>
+                      <span className="flex-1 min-w-0 truncate font-medium text-sm">{r.name}</span>
                       <span className="font-bold text-[var(--text-primary)]">{r.score}%</span>
-                      <span className="text-xs text-[var(--text-muted)]">{r.label}</span>
-                      <a
-                        href={`/analysis/${r.analysisId}`}
-                        className="btn-secondary text-xs py-1 px-2.5"
-                      >
-                        View
-                      </a>
+                      <span className="hidden sm:block text-xs text-[var(--text-muted)]">{r.label}</span>
+                      <Link to={`/analysis/${r.analysisId}`} className="btn-secondary btn-sm">View</Link>
                     </div>
                   ))}
                 </div>
@@ -302,7 +238,7 @@ export default function RecruiterUpload() {
               <div className="flex gap-3 mt-4">
                 <button
                   onClick={() => navigate(`/recruiter/candidates?screening_id=${screeningId}`)}
-                  className="btn-primary flex-1 justify-center"
+                  className="btn-primary flex-1"
                 >
                   View Screening
                 </button>

@@ -16,10 +16,4 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
-
-  // Make the backend URL available inside the bundle as import.meta.env.VITE_API_URL
-  // Render injects this as a build-time env var via the Static Site settings.
-  define: {
-    __APP_VERSION__: JSON.stringify(process.env.npm_package_version),
-  },
 }))

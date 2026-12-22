@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Eye, EyeOff, Brain, Loader2 } from 'lucide-react'
+import { Eye, EyeOff, Brain, Loader2, User, Briefcase } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { authApi } from '../api'
 import useAuthStore from '../store/authStore'
@@ -46,7 +46,7 @@ export default function Login() {
 
   return (
     <div className="w-full max-w-md">
-      <div className="card p-8">
+      <div className="card p-6 sm:p-8">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-12 h-12
                           bg-primary-100 dark:bg-primary-900/40
@@ -63,16 +63,18 @@ export default function Login() {
           <button
             onClick={() => handleDemo('candidate')}
             disabled={demoLoading !== null}
-            className="btn-secondary justify-center text-xs py-2"
+            type="button"
+            className={params.get('demo') === 'candidate' ? 'btn-primary' : 'btn-secondary'}
           >
-            {demoLoading === 'candidate' ? <Loader2 size={14} className="animate-spin" /> : '🎓 Demo Candidate'}
+            {demoLoading === 'candidate' ? <Loader2 size={14} className="animate-spin" /> : <><User size={14} /> Demo Candidate</>}
           </button>
           <button
             onClick={() => handleDemo('recruiter')}
             disabled={demoLoading !== null}
-            className="btn-secondary justify-center text-xs py-2"
+            type="button"
+            className={params.get('demo') === 'recruiter' ? 'btn-primary' : 'btn-secondary'}
           >
-            {demoLoading === 'recruiter' ? <Loader2 size={14} className="animate-spin" /> : '🏢 Demo Recruiter'}
+            {demoLoading === 'recruiter' ? <Loader2 size={14} className="animate-spin" /> : <><Briefcase size={14} /> Demo Recruiter</>}
           </button>
         </div>
 
@@ -108,13 +110,14 @@ export default function Login() {
               <button
                 type="button"
                 onClick={() => setShowPw(!showPw)}
+                aria-label={showPw ? 'Hide password' : 'Show password'}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"
               >
                 {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
           </div>
-          <button type="submit" disabled={loading} className="btn-primary w-full justify-center py-2.5">
+          <button type="submit" disabled={loading} className="btn-primary w-full">
             {loading ? <Loader2 size={16} className="animate-spin" /> : 'Sign In'}
           </button>
         </form>

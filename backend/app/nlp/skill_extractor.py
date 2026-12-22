@@ -168,6 +168,9 @@ def extract_job_skills(text: str) -> dict:
             if not any(e["normalized_skill"] == canonical for e in target):
                 target.append(entry)
 
+    required_names = {e["normalized_skill"] for e in required_skills}
+    preferred_skills = [e for e in preferred_skills if e["normalized_skill"] not in required_names]
+
     responsibilities = _extract_responsibilities(text)
     title = _extract_job_title(text)
     domain = _infer_domain(text, required_skills + preferred_skills)
@@ -219,13 +222,16 @@ def _extract_experience_requirement(text: str) -> float:
 
 
 def _extract_education_requirement(text: str) -> str:
-    if re.search(r"(?i)\bph\.?d\.?\b|doctorate", text):
-        return "phd"
-    if re.search(r"(?i)\bmaster['s]?\s+degree\b|m\.?s\.?\b|m\.?tech\b|mba\b", text):
-        return "master"
-    if re.search(r"(?i)\bbachelor['s]?\s+degree\b|b\.?s\.?\b|b\.?e\.?\b|b\.?tech\b|undergraduate\b", text):
-        return "bachelor"
-    return "any"
+    if re.search(r"(?i)\bph\.?d\b|\bdoctorate\b", text):
+        level = "phd"
+    else:
+        level = "any"
+    # The lowest degree named is the requirement ("Bachelor's or Master's").
+    if re.search(r"(?i:\bmaster(?:'s|s)?\s+(?:of|in|degree)\b|\bmaster's\b|\bm\.\s?(?:s|sc|e|tech)\b|\bm\.?tech\b|\bmba\b)", text):
+        level = "master's"
+    if re.search(r"(?i:\bbachelor(?:'s|s)?\b|\bb\.\s?(?:s|sc|e|tech)\b|\bb\.?tech\b|\bundergraduate\b)|\b(?:BS|BE)\b", text):
+        level = "bachelor's"
+    return level
 
 
 def _extract_responsibilities(text: str) -> list[str]:

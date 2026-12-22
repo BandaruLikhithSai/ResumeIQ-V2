@@ -1,6 +1,5 @@
 """
 Analysis, SkillMatch, SkillGap, and SimulationResult models.
-Central store for all matching pipeline outputs.
 """
 from datetime import datetime
 from .. import db
@@ -15,47 +14,38 @@ class Analysis(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     screening_id = db.Column(db.Integer, db.ForeignKey("screenings.id"))
 
-    # ── Composite score ──────────────────────────────────────────────────
-    overall_score = db.Column(db.Float)          # 0..100
-    match_label = db.Column(db.String(50))        # Excellent Match | Strong Match | …
+    overall_score = db.Column(db.Float)
+    match_label = db.Column(db.String(50))
     match_color = db.Column(db.String(20))
 
-    # ── Component scores (kept transparent) ─────────────────────────────
     tfidf_score = db.Column(db.Float)
     semantic_score = db.Column(db.Float)
     kg_score = db.Column(db.Float)
     experience_score = db.Column(db.Float)
 
-    # Weights used (snapshot at time of analysis)
     weight_tfidf = db.Column(db.Float)
     weight_semantic = db.Column(db.Float)
     weight_kg = db.Column(db.Float)
     weight_experience = db.Column(db.Float)
 
-    # ── Aggregate counts ─────────────────────────────────────────────────
     total_requirements = db.Column(db.Integer, default=0)
     fully_matched_count = db.Column(db.Integer, default=0)
     partially_matched_count = db.Column(db.Integer, default=0)
     transferable_count = db.Column(db.Integer, default=0)
     missing_count = db.Column(db.Integer, default=0)
 
-    # ── Explanation and strengths ─────────────────────────────────────────
-    strengths_json = db.Column(db.Text)          # [str] — why score is high
-    weaknesses_json = db.Column(db.Text)         # [str] — why score is reduced
-    summary = db.Column(db.Text)                 # one-paragraph narrative summary
+    strengths_json = db.Column(db.Text)
+    weaknesses_json = db.Column(db.Text)
+    summary = db.Column(db.Text)
 
-    # ── Experience match detail ──────────────────────────────────────────
-    experience_match_json = db.Column(db.Text)   # {required_years, candidate_years, matched_roles}
+    experience_match_json = db.Column(db.Text)
+    education_match_json = db.Column(db.Text)
 
-    # ── Education match ──────────────────────────────────────────────────
-    education_match_json = db.Column(db.Text)    # {required, candidate, matched: bool}
-
-    status = db.Column(db.String(20), default="pending")  # pending | processing | done | failed
+    status = db.Column(db.String(20), default="pending")
     error_message = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-    # Relationships
     skill_matches = db.relationship("SkillMatch", backref="analysis", lazy="dynamic",
                                     cascade="all, delete-orphan")
     skill_gaps = db.relationship("SkillGap", backref="analysis", lazy="dynamic",
@@ -108,26 +98,19 @@ class Analysis(db.Model):
 
 
 class SkillMatch(db.Model):
-    """
-    Per-requirement match record.
-    One row per job skill requirement, recording how the candidate satisfies it.
-    """
     __tablename__ = "skill_matches"
 
     id = db.Column(db.Integer, primary_key=True)
     analysis_id = db.Column(db.Integer, db.ForeignKey("analyses.id"), nullable=False)
 
-    job_skill = db.Column(db.String(100), nullable=False)      # canonical job requirement
-    job_skill_priority = db.Column(db.String(20))              # required | preferred
-    match_status = db.Column(db.String(30), nullable=False)    # fully_matched | partially_matched | transferable | missing
+    job_skill = db.Column(db.String(100), nullable=False)
+    job_skill_priority = db.Column(db.String(20))
+    match_status = db.Column(db.String(30), nullable=False)
 
-    # What candidate skill(s) satisfy this requirement
     matched_candidate_skill = db.Column(db.String(100))
-    transfer_path = db.Column(db.Text)     # e.g. "Python → Machine Learning → Deep Learning"
-    match_score = db.Column(db.Float)      # 0..1 partial credit
-
-    # Evidence
-    evidence_json = db.Column(db.Text)     # [{section, text}]
+    transfer_path = db.Column(db.Text)
+    match_score = db.Column(db.Float)
+    evidence_json = db.Column(db.Text)
 
     def to_dict(self):
         import json
@@ -144,19 +127,18 @@ class SkillMatch(db.Model):
 
 
 class SkillGap(db.Model):
-    """Actionable skill gaps with priority and learning recommendations."""
     __tablename__ = "skill_gaps"
 
     id = db.Column(db.Integer, primary_key=True)
     analysis_id = db.Column(db.Integer, db.ForeignKey("analyses.id"), nullable=False)
 
     skill = db.Column(db.String(100), nullable=False)
-    gap_type = db.Column(db.String(30))          # missing | partial | outdated
-    priority = db.Column(db.String(10))          # high | medium | low
+    gap_type = db.Column(db.String(30))
+    priority = db.Column(db.String(10))
     reason = db.Column(db.Text)
     learning_direction = db.Column(db.Text)
     estimated_learning_weeks = db.Column(db.Integer)
-    related_resources_json = db.Column(db.Text)  # [{title, url, type}]
+    related_resources_json = db.Column(db.Text)
 
     def to_dict(self):
         import json
@@ -173,17 +155,16 @@ class SkillGap(db.Model):
 
 
 class SimulationResult(db.Model):
-    """What-if simulation — scored estimate after hypothetically adding skills."""
     __tablename__ = "simulation_results"
 
     id = db.Column(db.Integer, primary_key=True)
     analysis_id = db.Column(db.Integer, db.ForeignKey("analyses.id"), nullable=False)
 
-    added_skills_json = db.Column(db.Text)        # [str] skills the user picked
+    added_skills_json = db.Column(db.Text)
     simulated_score = db.Column(db.Float)
     original_score = db.Column(db.Float)
     score_delta = db.Column(db.Float)
-    changes_json = db.Column(db.Text)             # [{skill, from_status, to_status}]
+    changes_json = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def to_dict(self):

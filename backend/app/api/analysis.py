@@ -1,10 +1,10 @@
 """
 Analysis API.
-POST /api/analysis/run             — run full analysis
-GET  /api/analysis/:id             — get analysis result
-GET  /api/analysis/list            — list user's analyses
-POST /api/analysis/:id/simulate    — what-if simulation
-GET  /api/analysis/:id/graph       — subgraph for this analysis
+POST /api/analysis/run
+GET  /api/analysis/:id
+GET  /api/analysis/list
+POST /api/analysis/:id/simulate
+GET  /api/analysis/:id/graph
 """
 import json
 import logging
@@ -24,6 +24,12 @@ logger = logging.getLogger(__name__)
 analysis_bp = Blueprint("analysis", __name__)
 
 
+def _own_analysis(analysis_id):
+    return Analysis.query.filter_by(
+        id=analysis_id, user_id=int(get_jwt_identity())
+    ).first_or_404()
+
+
 @analysis_bp.post("/run")
 @jwt_required()
 def run_analysis():
@@ -35,14 +41,14 @@ def run_analysis():
 
     resume_id = data.get("resume_id")
     job_id = data.get("job_id")
-    weights = data.get("weights")  # optional override
+    weights = data.get("weights")
     screening_id = data.get("screening_id")
 
     if not resume_id or not job_id:
         return jsonify({"error": "resume_id and job_id are required"}), 400
 
-    resume = Resume.query.filter_by(id=resume_id).first_or_404()
-    job = Job.query.filter_by(id=job_id).first_or_404()
+    resume = Resume.query.filter_by(id=resume_id, user_id=user_id).first_or_404()
+    job = Job.query.filter_by(id=job_id, user_id=user_id).first_or_404()
     user = db.session.get(User, user_id)
     if user and user.role == "recruiter":
         if type(screening_id) is not int or screening_id <= 0:
@@ -51,12 +57,7 @@ def run_analysis():
             id=screening_id,
             user_id=user_id,
         ).first_or_404()
-        if (
-            screening.job_title != job.title
-            or screening.job_text != job.raw_text
-            or job.user_id != user_id
-            or resume.user_id != user_id
-        ):
+        if screening.job_title != job.title or screening.job_text != job.raw_text:
             return jsonify({"error": "Resume and job must belong to this screening"}), 404
     elif screening_id is not None:
         return jsonify({"error": "Only recruiters can rank candidates in a screening"}), 403
@@ -66,7 +67,6 @@ def run_analysis():
     if job.extraction_status != "done":
         return jsonify({"error": "Job description has not been successfully processed yet"}), 422
 
-    # Create pending analysis
     analysis = Analysis(
         resume_id=resume_id,
         job_id=job_id,
@@ -78,7 +78,6 @@ def run_analysis():
     db.session.commit()
 
     try:
-        # Prepare data
         candidate_skills = [s.normalized_skill for s in resume.skills.all()]
         job_skills = [s.to_dict() for s in job.skills.all()]
         resume_data = resume.to_dict()
@@ -94,21 +93,18 @@ def run_analysis():
             job_skills=job_skills,
         )
 
-        # Generate explanation
         explanation = generate_explanation(
             match_result=result,
             resume_data=resume_data,
             job_data=job_data,
         )
 
-        # Generate skill gaps
         skill_gaps_data = generate_skill_gaps(
             skill_matches=result["skill_matches"],
             job_skills=job_skills,
             resume_data=resume_data,
         )
 
-        # Persist Analysis
         analysis.overall_score = result["overall_score"]
         analysis.match_label = result["match_label"]
         analysis.match_color = result["match_color"]
@@ -132,7 +128,6 @@ def run_analysis():
         analysis.education_match_json = json.dumps(result["education_match"])
         analysis.status = "done"
 
-        # Persist SkillMatches
         for sm in result["skill_matches"]:
             skill_match = SkillMatch(
                 analysis_id=analysis.id,
@@ -146,7 +141,6 @@ def run_analysis():
             )
             db.session.add(skill_match)
 
-        # Persist SkillGaps
         for sg in skill_gaps_data:
             skill_gap = SkillGap(
                 analysis_id=analysis.id,
@@ -165,7 +159,7 @@ def run_analysis():
                 screening_id=screening_id,
                 status="done",
             ).all()
-            scores = [item.overall_score for item in completed if item.overall_score is not None]
+            scores = [analysis.overall_score for analysis in completed if analysis.overall_score is not None]
             screening.candidate_count = len(completed)
             screening.average_score = round(
                 sum(scores) / max(len(scores), 1),
@@ -175,6 +169,7 @@ def run_analysis():
         return jsonify({"message": "Analysis complete", "analysis": analysis.to_dict()}), 201
 
     except Exception as exc:
+        db.session.rollback()
         logger.exception("Analysis failed for analysis %d", analysis.id)
         analysis.status = "failed"
         analysis.error_message = str(exc)
@@ -185,7 +180,7 @@ def run_analysis():
 @analysis_bp.get("/<int:analysis_id>")
 @jwt_required()
 def get_analysis(analysis_id):
-    analysis = Analysis.query.get_or_404(analysis_id)
+    analysis = _own_analysis(analysis_id)
     full = request.args.get("full", "true").lower() != "false"
     return jsonify(analysis.to_dict(full=full))
 
@@ -200,20 +195,25 @@ def list_analyses():
         .order_by(Analysis.created_at.desc())
         .all()
     )
-    return jsonify([a.to_dict(full=False) for a in analyses])
+    return jsonify([{
+        **a.to_dict(full=False),
+        "job_title": a.job.title if a.job else None,
+        "candidate_name": a.resume.candidate_name if a.resume else None,
+    } for a in analyses])
 
 
 @analysis_bp.post("/<int:analysis_id>/simulate")
 @jwt_required()
 def simulate(analysis_id):
-    analysis = Analysis.query.get_or_404(analysis_id)
+    analysis = _own_analysis(analysis_id)
     data = request.get_json()
 
     if not data:
         return jsonify({"error": "No data provided"}), 400
 
     added_skills = data.get("added_skills", [])
-    if not added_skills:
+    if (not isinstance(added_skills, list) or not added_skills
+            or not all(isinstance(s, str) for s in added_skills)):
         return jsonify({"error": "added_skills list is required"}), 400
 
     resume = Resume.query.get(analysis.resume_id)
@@ -222,7 +222,12 @@ def simulate(analysis_id):
     candidate_skills = [s.normalized_skill for s in resume.skills.all()]
     job_skills = [s.to_dict() for s in job.skills.all()]
 
-    engine = MatchingEngine()
+    engine = MatchingEngine(weights={
+        "tfidf": analysis.weight_tfidf,
+        "semantic": analysis.weight_semantic,
+        "kg": analysis.weight_kg,
+        "experience": analysis.weight_experience,
+    } if analysis.weight_tfidf is not None else None)
     original_scores = {
         "overall_score": analysis.overall_score,
         "tfidf_score": analysis.tfidf_score,
@@ -238,7 +243,6 @@ def simulate(analysis_id):
         job_skills=job_skills,
     )
 
-    # Persist
     sim = SimulationResult(
         analysis_id=analysis_id,
         added_skills_json=json.dumps(added_skills),
@@ -256,7 +260,7 @@ def simulate(analysis_id):
 @analysis_bp.get("/<int:analysis_id>/graph")
 @jwt_required()
 def analysis_graph(analysis_id):
-    analysis = Analysis.query.get_or_404(analysis_id)
+    analysis = _own_analysis(analysis_id)
     resume = Resume.query.get(analysis.resume_id)
     job = Job.query.get(analysis.job_id)
 

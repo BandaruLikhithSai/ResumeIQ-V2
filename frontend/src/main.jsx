@@ -3,42 +3,18 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import App from './App'
-import { ThemeProvider, useTheme } from './context/ThemeContext'
+import { ThemeProvider } from './context/ThemeContext'
 import './index.css'
 
-function ThemedToaster() {
-  const { isDark } = useTheme()
-  return (
-    <Toaster
-      position="top-right"
-      toastOptions={{
-        duration: 4000,
-        style: isDark
-          ? {
-              background: '#1e2535',
-              color: '#e2e8f0',
-              border: '1px solid #2a3348',
-              boxShadow: '0 4px 6px -1px rgba(0,0,0,0.4)',
-              borderRadius: '0.5rem',
-              fontSize: '0.875rem',
-            }
-          : {
-              background: '#fff',
-              color: '#111827',
-              border: '1px solid #e5e7eb',
-              boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)',
-              borderRadius: '0.5rem',
-              fontSize: '0.875rem',
-            },
-        success: {
-          iconTheme: { primary: '#10b981', secondary: isDark ? '#1e2535' : '#fff' },
-        },
-        error: {
-          iconTheme: { primary: '#ef4444', secondary: isDark ? '#1e2535' : '#fff' },
-        },
-      }}
-    />
-  )
+const toastOptions = {
+  duration: 4000,
+  style: {
+    background: 'var(--card)',
+    color: 'var(--text-primary)',
+    border: '1px solid var(--border)',
+    boxShadow: 'var(--shadow-md)',
+    fontSize: '0.875rem',
+  },
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -46,7 +22,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <ThemeProvider>
         <App />
-        <ThemedToaster />
+        <Toaster position="top-right" toastOptions={toastOptions} />
       </ThemeProvider>
     </BrowserRouter>
   </React.StrictMode>,

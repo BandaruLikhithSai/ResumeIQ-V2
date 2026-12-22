@@ -1,7 +1,6 @@
 """
 ResumeIQ — application entry point.
 Run with: python run.py
-Or via Flask CLI: flask run
 """
 from app import create_app, db
 from app.schema import upgrade_screening_schema

@@ -1,41 +1,16 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ['./index.html', './src/**/*.{js,jsx}'],
   darkMode: 'class',
   theme: {
     extend: {
       colors: {
         primary: {
-          50:  '#eef2ff',
-          100: '#e0e7ff',
-          200: '#c7d2fe',
-          300: '#a5b4fc',
-          400: '#818cf8',
-          500: '#6366f1',
-          600: '#4f46e5',
-          700: '#4338ca',
-          800: '#3730a3',
-          900: '#312e81',
-        },
-        // Dark mode surface palette
-        dark: {
-          bg:         '#0f1117',
-          surface:    '#161b27',
-          card:       '#1e2535',
-          border:     '#2a3348',
-          borderHover:'#3d4f6e',
-          text:       '#e2e8f0',
-          textSecond: '#94a3b8',
-          textMuted:  '#64748b',
-          accent:     '#818cf8',
+          50: '#eef3ff', 100: '#dce6ff', 200: '#bfd0ff', 300: '#93adfa', 400: '#6384f0',
+          500: '#4063df', 600: '#2f4fc4', 700: '#27419f', 800: '#23397f', 900: '#1f3166',
         },
       },
-      fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-      },
+      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
     },
   },
   plugins: [],

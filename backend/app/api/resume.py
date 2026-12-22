@@ -9,12 +9,12 @@ import os
 import json
 import uuid
 import logging
-from flask import Blueprint, request, jsonify, current_app
+from flask import Blueprint, abort, request, jsonify, current_app
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from werkzeug.utils import secure_filename
 
 from .. import db
-from ..models import User, Resume, ExtractedSkill
+from ..models import Analysis, Resume, ExtractedSkill
 from ..nlp.extractor import extract_text, clean_text
 from ..nlp.resume_parser import parse_resume
 from ..nlp.skill_extractor import extract_skills_from_text
@@ -44,8 +44,10 @@ def upload_resume():
     if not _allowed_file(file.filename):
         return jsonify({"error": f"Unsupported file type. Allowed: {', '.join(ALLOWED)}"}), 400
 
+    ext = file.filename.rsplit(".", 1)[1].lower()
     filename = secure_filename(file.filename)
-    ext = filename.rsplit(".", 1)[1].lower()
+    if "." not in filename:
+        filename = f"resume.{ext}"
     unique_name = f"{uuid.uuid4().hex}_{filename}"
 
     upload_dir = os.path.join(current_app.root_path, "..", current_app.config["UPLOAD_FOLDER"])
@@ -65,7 +67,6 @@ def upload_resume():
     db.session.add(resume)
     db.session.commit()
 
-    # Run extraction pipeline
     try:
         extraction = extract_text(file_path, ext)
         raw_text = clean_text(extraction["text"])
@@ -79,7 +80,6 @@ def upload_resume():
         resume.raw_text = raw_text
         resume.ocr_used = extraction["ocr_used"]
 
-        # Parse sections
         parsed = parse_resume(raw_text)
         resume.candidate_name = parsed.get("candidate_name", "")
         resume.email = parsed.get("email", "")
@@ -90,7 +90,6 @@ def upload_resume():
         resume.certifications_json = json.dumps(parsed.get("certifications", []))
         resume.total_experience_months = parsed.get("total_experience_months", 0)
 
-        # Extract skills
         skills_data = extract_skills_from_text(raw_text)
         for skill_dict in skills_data:
             skill = ExtractedSkill(
@@ -108,8 +107,11 @@ def upload_resume():
 
     except Exception as exc:
         logger.exception("Resume processing failed for resume %d", resume.id)
+        db.session.rollback()
         resume.extraction_status = "failed"
         resume.extraction_error = str(exc)
+        db.session.commit()
+        return jsonify({"error": "Could not process this resume", "resume_id": resume.id}), 422
 
     db.session.commit()
     return jsonify({"message": "Resume processed", "resume": resume.to_dict()}), 201
@@ -119,7 +121,10 @@ def upload_resume():
 @jwt_required()
 def get_resume(resume_id):
     user_id = int(get_jwt_identity())
-    resume = Resume.query.filter_by(id=resume_id, user_id=user_id).first_or_404()
+    resume = Resume.query.filter_by(id=resume_id).first_or_404()
+    if (resume.user_id != user_id
+            and not Analysis.query.filter_by(resume_id=resume_id, user_id=user_id).first()):
+        abort(404)
     include_text = request.args.get("include_text", "false").lower() == "true"
     return jsonify(resume.to_dict(include_text=include_text))
 
@@ -138,7 +143,9 @@ def delete_resume(resume_id):
     user_id = int(get_jwt_identity())
     resume = Resume.query.filter_by(id=resume_id, user_id=user_id).first_or_404()
 
-    # Delete physical file if it exists
+    if resume.analyses.count():
+        return jsonify({"error": "This resume has analyses and cannot be deleted"}), 409
+
     if resume.file_path and os.path.exists(resume.file_path):
         try:
             os.remove(resume.file_path)

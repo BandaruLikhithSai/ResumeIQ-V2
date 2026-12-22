@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { CheckCircle, Loader2, XCircle } from 'lucide-react'
 import { analysisApi } from '../../api'
+import { errorMessage } from '../../utils/helpers'
 
 const STAGES = [
   'Validating documents',
@@ -25,108 +26,78 @@ export default function ProcessingPage() {
   const [currentStage, setCurrentStage] = useState(0)
   const [done, setDone] = useState(false)
   const [error, setError] = useState(null)
-  const analysisIdRef = useRef(null)
-  const timerRef = useRef(null)
+  const request = useRef(null)
 
   useEffect(() => {
-    let stageIndex = 0
+    let live = true
+    let redirect
+    const timer = setInterval(() => setCurrentStage(s => Math.min(s + 1, STAGES.length - 2)), 700)
 
-    timerRef.current = setInterval(() => {
-      stageIndex++
-      if (stageIndex < STAGES.length - 1) {
-        setCurrentStage(stageIndex)
-      } else {
-        clearInterval(timerRef.current)
-      }
-    }, 700)
+    // One POST per visit, even when React re-runs the effect (StrictMode).
+    const key = `${resumeId}-${jobId}`
+    if (request.current?.key !== key) {
+      request.current = { key, promise: analysisApi.run({ resume_id: Number(resumeId), job_id: Number(jobId) }) }
+    }
 
-    analysisApi.run({ resume_id: Number(resumeId), job_id: Number(jobId) })
+    request.current.promise
       .then(({ data }) => {
-        clearInterval(timerRef.current)
+        if (!live) return
+        clearInterval(timer)
         setCurrentStage(STAGES.length - 1)
-        analysisIdRef.current = data.analysis.id
         setDone(true)
-        setTimeout(() => navigate(`/analysis/${data.analysis.id}`), 800)
+        // replace: going Back must not run the analysis again
+        redirect = setTimeout(() => navigate(`/analysis/${data.analysis.id}`, { replace: true }), 800)
       })
       .catch((err) => {
-        clearInterval(timerRef.current)
-        setError(err.response?.data?.error || 'Analysis failed. Please try again.')
+        if (!live) return
+        clearInterval(timer)
+        setError(errorMessage(err, 'Analysis failed. Please try again.'))
       })
 
-    return () => clearInterval(timerRef.current)
+    return () => {
+      live = false
+      clearInterval(timer)
+      clearTimeout(redirect)
+    }
   }, [resumeId, jobId, navigate])
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center">
-      <div className="max-w-md w-full card p-8">
-        <div className="text-center mb-8">
-          {error ? (
-            <div className="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
-              <XCircle size={32} className="text-red-500 dark:text-red-400" />
-            </div>
-          ) : done ? (
-            <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
-              <CheckCircle size={32} className="text-green-500 dark:text-green-400" />
-            </div>
-          ) : (
-            <div className="w-16 h-16 bg-primary-100 dark:bg-primary-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Loader2 size={32} className="text-primary-600 dark:text-primary-400 animate-spin" />
-            </div>
-          )}
-          <h2 className="text-xl font-bold text-[var(--text-primary)]">
-            {error ? 'Analysis Failed' : done ? 'Analysis Complete!' : 'Analyzing your profile…'}
-          </h2>
-          {!error && !done && (
-            <p className="text-[var(--text-secondary)] text-sm mt-2">This usually takes 5–15 seconds</p>
-          )}
-          {error && <p className="text-red-500 dark:text-red-400 text-sm mt-2">{error}</p>}
-        </div>
-
-        {!error && (
-          <div className="space-y-2">
-            {STAGES.map((stage, i) => {
-              const isActive = i === currentStage && !done
-              const isDone = i < currentStage || done
-
-              return (
-                <div
-                  key={stage}
-                  className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
-                    isActive ? 'bg-[var(--accent-subtle)]' : ''
-                  }`}
-                >
-                  <div className="w-5 h-5 shrink-0 flex items-center justify-center">
-                    {isDone ? (
-                      <CheckCircle size={18} className="text-green-500 dark:text-green-400" />
-                    ) : isActive ? (
-                      <Loader2 size={18} className="text-[var(--accent)] animate-spin" />
-                    ) : (
-                      <div className="w-4 h-4 rounded-full border-2 border-[var(--border)]" />
-                    )}
-                  </div>
-                  <span className={`text-sm ${
-                    isDone
-                      ? 'text-[var(--text-secondary)]'
-                      : isActive
-                        ? 'text-[var(--accent)] font-medium'
-                        : 'text-[var(--text-muted)]'
-                  }`}>
-                    {stage}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        )}
-
-        {error && (
-          <div className="text-center mt-4">
-            <button onClick={() => navigate('/candidate/upload')} className="btn-primary">
-              Try Again
-            </button>
-          </div>
-        )}
+    <div className="max-w-md mx-auto card p-6 sm:p-8">
+      <div className="text-center mb-6">
+        {error ? <XCircle size={40} className="mx-auto mb-3 text-red-500" />
+          : done ? <CheckCircle size={40} className="mx-auto mb-3 text-green-600" />
+            : <Loader2 size={40} className="mx-auto mb-3 text-[var(--accent)] animate-spin" />}
+        <h1 className="text-xl font-bold">
+          {error ? 'Analysis failed' : done ? 'Analysis complete' : 'Analyzing your profile…'}
+        </h1>
+        {!error && !done && <p className="text-[var(--text-secondary)] text-sm mt-2">This usually takes 5–15 seconds</p>}
+        {error && <p role="alert" className="text-red-600 dark:text-red-400 text-sm mt-2">{error}</p>}
       </div>
+
+      {error ? (
+        <div className="text-center">
+          <button type="button" onClick={() => navigate('/candidate/upload')} className="btn-primary">Try again</button>
+        </div>
+      ) : (
+        <ul className="space-y-1">
+          {STAGES.map((stage, i) => {
+            const isActive = i === currentStage && !done
+            const isDone = i < currentStage || done
+            return (
+              <li key={stage} className={`flex items-center gap-3 px-3 py-1.5 rounded-lg ${isActive ? 'bg-[var(--accent-subtle)]' : ''}`}>
+                <span className="w-5 h-5 shrink-0 flex items-center justify-center">
+                  {isDone ? <CheckCircle size={17} className="text-green-600" />
+                    : isActive ? <Loader2 size={17} className="text-[var(--accent)] animate-spin" />
+                      : <span className="w-4 h-4 rounded-full border-2 border-[var(--border)]" />}
+                </span>
+                <span className={`text-sm ${isActive ? 'text-[var(--accent)] font-medium' : isDone ? 'text-[var(--text-secondary)]' : 'text-[var(--text-muted)]'}`}>
+                  {stage}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </div>
   )
 }

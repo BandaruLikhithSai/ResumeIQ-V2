@@ -15,16 +15,16 @@ class Config:
     TESTING = False
 
     # ── Database ────────────────────────────────────────────────────────────
-    # Render injects DATABASE_URL as postgres://... but SQLAlchemy 1.4+ requires
-    # postgresql://  — fix the scheme automatically.
+    # Render/Supabase inject DATABASE_URL as postgres://... but SQLAlchemy 1.4+
+    # requires postgresql:// — fix the scheme automatically.
     _db_url = os.getenv("DATABASE_URL", "sqlite:///resumeiq.db")
     if _db_url.startswith("postgres://"):
         _db_url = _db_url.replace("postgres://", "postgresql://", 1)
     SQLALCHEMY_DATABASE_URI = _db_url
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {
-        "pool_pre_ping": True,        # reconnect after idle timeout
-        "pool_recycle": 280,          # recycle before Render's 5-min idle cut-off
+        "pool_pre_ping": True,
+        "pool_recycle": 280,
     }
 
     # ── JWT ─────────────────────────────────────────────────────────────────
@@ -53,7 +53,6 @@ class Config:
 
     @classmethod
     def get_match_label(cls, score: float) -> dict:
-        """Return a human-readable label and color for a match score."""
         if score >= cls.SCORE_EXCELLENT:
             return {"label": "Excellent Match", "color": "green"}
         elif score >= cls.SCORE_STRONG:
@@ -85,6 +84,7 @@ config_map = {
     "testing": TestingConfig,
     "default": DevelopmentConfig,
 }
+
 
 def get_config():
     env = os.getenv("FLASK_ENV", "development")
